@@ -21,13 +21,13 @@ const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffe
 renderer.setPixelRatio(q.has('headless') ? 1 : devicePixelRatio);
 renderer.setSize(W, H);
 document.body.appendChild(renderer.domElement);
-const outline = new OutlineEffect(renderer, { defaultThickness: 0.013, defaultColor: [0.012, 0.007, 0.005] });
+const outline = new OutlineEffect(renderer, { defaultThickness: 0.018, defaultColor: [0.012, 0.007, 0.005] });
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(q.get('bg') || '#2a1d14');
-// 影は3段（平らな塗り）
-const steps = new Uint8Array([120, 120, 120, 255, 190, 190, 190, 255, 255, 255, 255, 255]);
-const grad = new THREE.DataTexture(steps, 3, 1, THREE.RGBAFormat);
+// 影は2段（イラストに近い平らな塗り）
+const steps = new Uint8Array([165, 165, 165, 255, 255, 255, 255, 255]);
+const grad = new THREE.DataTexture(steps, 2, 1, THREE.RGBAFormat);
 grad.minFilter = grad.magFilter = THREE.NearestFilter; grad.needsUpdate = true;
 scene.add(new THREE.AmbientLight('#ffe9cc', 0.85));
 const key = new THREE.DirectionalLight('#fff1dc', 2.2); key.position.set(-1.5, 3, 3); scene.add(key);
@@ -56,9 +56,9 @@ const gltf = await new GLTFLoader().loadAsync(q.get('model') || '../../assets/3d
 gltf.scene.traverse(o => {
   if (!o.isMesh) return;
   const c = o.material.color.clone();
-  const isLine = o.name.startsWith('brow') || o.name.startsWith('pupil') || o.name.startsWith('mouth');
+  const isLine = o.name.startsWith('ink') || o.name.startsWith('pupil') || o.name.startsWith('string') || o.name.startsWith('aglet');
   o.material = new THREE.MeshToonMaterial({ color: c, gradientMap: grad });
-  o.material.userData.outlineParameters = { thickness: isLine ? 0.0 : 0.013, visible: !isLine };
+  o.material.userData.outlineParameters = { thickness: isLine ? 0.0 : 0.018, visible: !isLine };
 });
 scene.add(gltf.scene);
 
