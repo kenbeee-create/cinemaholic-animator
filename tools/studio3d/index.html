@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>シネマホリック 3Dスタジオ（試作）</title>
+<style>html,body{margin:0;height:100%;background:#2a1d14;color:#f0e4cc;font-family:sans-serif;overflow:hidden}
+#ui{position:fixed;left:8px;top:8px;display:flex;flex-wrap:wrap;gap:6px;z-index:2}
+#ui button{background:#3f322a;color:#f0e4cc;border:1px solid #6b4d31;border-radius:6px;padding:6px 10px;font-size:14px}
+.headless #ui{display:none} canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js","three/addons/":"./vendor/addons/"}}</script>
+</head><body>
+<div id="ui"></div>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { OutlineEffect } from 'three/addons/effects/OutlineEffect.js';
+
+const q = new URLSearchParams(location.search);
+if (q.has('headless')) document.body.classList.add('headless');
+const W = +(q.get('w') || innerWidth), H = +(q.get('h') || innerHeight);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(q.has('headless') ? 1 : devicePixelRatio);
+renderer.setSize(W, H);
+document.body.appendChild(renderer.domElement);
+const outline = new OutlineEffect(renderer, { defaultThickness: 0.013, defaultColor: [0.012, 0.007, 0.005] });
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(q.get('bg') || '#2a1d14');
+// 影は3段（平らな塗り）
+const steps = new Uint8Array([120, 120, 120, 255, 190, 190, 190, 255, 255, 255, 255, 255]);
+const grad = new THREE.DataTexture(steps, 3, 1, THREE.RGBAFormat);
+grad.minFilter = grad.magFilter = THREE.NearestFilter; grad.needsUpdate = true;
+scene.add(new THREE.AmbientLight('#ffe9cc', 0.85));
+const key = new THREE.DirectionalLight('#fff1dc', 2.2); key.position.set(-1.5, 3, 3); scene.add(key);
+const rim = new THREE.DirectionalLight('#ffb070', 0.6); rim.position.set(2, 1.5, -2); scene.add(rim);
+
+// カメラの型：[位置, 注視点, 画角]
+const SHOTS = {
+  front:  { label: '正面',       pos: [0, 0.72, 3.4],     at: [0, 0.62, 0], fov: 28 },
+  three_q:{ label: '斜め（イラストと同じ）', pos: [-2.2, 0.8, 2.6], at: [0, 0.62, 0], fov: 28 },
+  side:   { label: '真横',       pos: [-3.4, 0.72, 0],    at: [0, 0.62, 0], fov: 28 },
+  back:   { label: '後ろ姿',     pos: [0.6, 0.95, -3.3],  at: [0, 0.62, 0], fov: 28 },
+  high:   { label: '俯瞰',       pos: [1.4, 2.9, 2.2],    at: [0, 0.55, 0], fov: 28 },
+  low:    { label: 'あおり',     pos: [-0.8, 0.12, 2.6],  at: [0, 0.7, 0],  fov: 32 },
+  face:   { label: '顔アップ',   pos: [-0.5, 0.92, 1.25], at: [0, 0.86, 0], fov: 26 },
+};
+const camera = new THREE.PerspectiveCamera(28, W / H, 0.05, 50);
+function shot(name) {
+  const s = SHOTS[name] || SHOTS.front;
+  camera.position.set(...s.pos); camera.fov = s.fov; camera.aspect = W / H;
+  camera.lookAt(...s.at); camera.updateProjectionMatrix();
+  draw();
+}
+function draw() { outline.render(scene, camera); }
+
+const gltf = await new GLTFLoader().loadAsync(q.get('model') || '../../assets/3d/gonbe.glb');
+gltf.scene.traverse(o => {
+  if (!o.isMesh) return;
+  const c = o.material.color.clone();
+  const isLine = o.name.startsWith('brow') || o.name.startsWith('pupil') || o.name.startsWith('mouth');
+  o.material = new THREE.MeshToonMaterial({ color: c, gradientMap: grad });
+  o.material.userData.outlineParameters = { thickness: isLine ? 0.0 : 0.013, visible: !isLine };
+});
+scene.add(gltf.scene);
+
+const ui = document.getElementById('ui');
+for (const [k, s] of Object.entries(SHOTS)) {
+  const b = document.createElement('button'); b.textContent = s.label; b.onclick = () => shot(k); ui.appendChild(b);
+}
+// ドラッグで回り込む（簡易）
+let drag = null, yaw = 0, pitch = 0.1, dist = 3.4;
+renderer.domElement.addEventListener('pointerdown', e => drag = [e.clientX, e.clientY]);
+addEventListener('pointerup', () => drag = null);
+addEventListener('pointermove', e => {
+  if (!drag) return;
+  yaw -= (e.clientX - drag[0]) * 0.008; pitch = Math.max(-0.4, Math.min(1.2, pitch + (e.clientY - drag[1]) * 0.006));
+  drag = [e.clientX, e.clientY];
+  camera.position.set(Math.sin(yaw) * Math.cos(pitch) * dist, 0.62 + Math.sin(pitch) * dist, Math.cos(yaw) * Math.cos(pitch) * dist);
+  camera.lookAt(0, 0.62, 0); draw();
+});
+
+window.SHOTS = SHOTS;
+window.shot = shot;
+window.ready = true;
+shot(q.get('shot') || 'three_q');
+</script></body></html>
