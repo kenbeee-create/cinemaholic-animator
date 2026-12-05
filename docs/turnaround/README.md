@@ -21,3 +21,4 @@
 | review_round1.md / review_round2.md | 別エージェントの点検結果 | |
 
 作り方：ChatGPTに元絵と前の案を渡して描かせる（プロンプトは docs/turnaround.md）。
+| gonbe_front_faces_labeled.jpg | ごんべぇ 正面の顔の直し4案 | オーナー確認中 |
