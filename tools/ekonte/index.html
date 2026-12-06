@@ -36,12 +36,19 @@ select,input,textarea{background:var(--field);border:1.5px solid var(--line);bor
 .ask textarea{min-height:110px;resize:vertical}
 .status{min-height:1.4em;font-size:14px;color:var(--sub)}
 .mic.on{background:var(--red);color:#fff;border-color:var(--red)}
+.pill{display:flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;border:2px solid var(--line);border-radius:999px;font-weight:700;cursor:pointer}
+.pill:has(input:checked){border-color:var(--red);color:var(--red)}
+.pill input{width:18px;height:18px;accent-color:#b0422e}
 </style>
 <section class="band">
   <h1>絵コンテ工房</h1>
   <p class="note">指示を書くと、Claudeがごんべぇとじょんどぅーの絵コンテを作ります。コマごとに絵で確かめて直し、動画で保存できます。</p>
   <div class="ask">
-    <label for="ins"><b>指示</b>（悩み・映画・入れたい裏話やセリフ）</label>
+    <div class="row" role="radiogroup" aria-label="作り方">
+      <label class="pill"><input type="radio" name="mode" value="script" checked> 台本から</label>
+      <label class="pill"><input type="radio" name="mode" value="free"> 指示から</label>
+    </div>
+    <label for="ins" id="insLabel"><b>台本</b>（セリフを1行ずつ。「ごんべぇ：〜」「じょんどぅー：〜」の形。挿絵や間は〔 〕で）</label>
     <textarea id="ins" placeholder="例：ep04。ごんべぇが会議で発言できなかった話。処方はロッキー。裏話は「スタローンは脚本を3日半で書いた」。最後はまじめに締める"></textarea>
     <div class="row">
       <button id="mic" class="mic" hidden>🎤 話して入力</button>
@@ -93,6 +100,7 @@ select,input,textarea{background:var(--field);border:1.5px solid var(--line);bor
     <div class="side">
       <button id="playBtn">▶ 通して見る</button>
       <button id="rec">⬇ 動画で保存（確認用）</button>
+      <button id="keep">保存（あとで続きを直す）</button>
       <button id="req" class="main">保存して本番を頼む</button>
       <p class="note">確認用の動画は効果音つき・セリフの声なし。本番は、Claudeが映画カード・名言・処方箋・音をつけて高画質で書き出します。</p>
       <div class="status" id="st2"></div>
@@ -110,7 +118,7 @@ const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 const EYES={normal:"ふつう（半目）",tere:"照れ",sigh:"ため息",angry:"怒り",closed:"目を閉じる",jito:"ジト目",pokan:"ぽかん"};
 const CAMS={two:"2人",gonbe:"ごんべぇアップ",johndoe:"じょんどぅーアップ",gonbe_face:"ごんべぇの顔",johndoe_face:"じょんどぅーの顔",wide:"部屋全体"};
 const SPK={gonbe:"ごんべぇ",johndoe:"じょんどぅー","":"なし（ナレーション）"};
-const CUTS={"":"なし","cutaways/kaigi.jpg":"会議室","cutaways/densha.jpg":"満員電車","cutaways/konbini.jpg":"夜のコンビニ","cutaways/rental.jpg":"レンタル店","cutaways/satsuei.jpg":"撮影現場","cutaways/shussha.jpg":"オフィス","cutaways/tsukue.jpg":"机とタイプライター","cutaways/theater_back.jpg":"映画館の客席（後ろ姿）"};
+const CUTS={"":"なし","cutaways/kaigi.jpg":"会議室","cutaways/densha.jpg":"満員電車","cutaways/konbini.jpg":"夜のコンビニ","cutaways/rental.jpg":"レンタル店","cutaways/satsuei.jpg":"撮影現場","cutaways/shussha.jpg":"オフィス","cutaways/tsukue.jpg":"机とタイプライター","cutaways/theater_back.jpg":"映画館の客席（後ろ姿）","backgrounds/shelf_close.jpg":"本棚のアップ","backgrounds/theater_empty.jpg":"誰もいない映画館"};
 const SFX={"":"なし","brand/low_hit":"低音ドン","brand/pill_clink":"錠剤カラン","brand/stamp":"はんこ","sfx/whoosh":"シュッ","sfx/pop":"ポン","sfx/typing":"タイピング"};
 let ST_=window.ST, scene=null, cur=null, db=null, sample=null, downloads=null;
 const big=document.createElement("canvas"); big.width=1080; big.height=1920; const bctx=big.getContext("2d");
@@ -165,7 +173,9 @@ function clean(s){
 }
 function cleanScene(j){
   const win=["rain","snow","stars","neon"].includes(j?.props?.window)?j.props.window:undefined;
-  return {title:String(j?.title||"無題の絵コンテ").slice(0,40),props:{...BASEPROPS,...(win?{window:win}:{}),karte:String(j?.props?.karte||"").slice(0,20)},items:[],shots:(j?.shots||[]).slice(0,40).map(clean)};
+  const items=(j?.items||[]).filter(it=>/^props\/[a-z0-9_]+\.png$/.test(it?.file||"")).slice(0,12).map(it=>({file:it.file,label:String(it.label||""),x:+it.x||0,y:+it.y||0,scale:+it.scale||1,layer:it.layer==="front"?"front":"back",move:"none"}));
+  const tint=/^#[0-9a-f]{6}$/i.test(j?.props?.tint||"")?{tint:j.props.tint,tintA:Math.min(.4,+j.props.tintA||0)}:{};
+  return {title:String(j?.title||"無題の絵コンテ").slice(0,40),props:{...BASEPROPS,...tint,...(win?{window:win}:{}),karte:String(j?.props?.karte||"").slice(0,20)},items,shots:(j?.shots||[]).slice(0,60).map(clean)};
 }
 async function askJSON(prompt){
   if(!sample) throw {message:"この画面ではClaudeに頼めません（claude.aiで開いてください）"};
@@ -230,8 +240,13 @@ $("list").addEventListener("click",async e=>{const b=e.target.closest("button[da
 $("add").onclick=async()=>{ if(!scene) scene=cleanScene({title:"新しい絵コンテ",shots:[]}); scene.shots.push(clean({dur:1.4,speaker:"gonbe",caption:"",cam:{to:{preset:"gonbe"}}})); await refresh(); };
 
 // ---- 指示から作る ----
-$("gen").onclick=async()=>{ const v=$("ins").value.trim(); if(!v){say("指示を書いてください");return;} $("gen").disabled=true; say("Claudeが絵コンテを作っています…（30秒ほど）");
-  try{ const j=await askJSON(SYS+"\n\n見本（この形・この細かさで）："+JSON.stringify(EX)+"\n\n指示："+v); scene=cleanScene(j); cur=null; await refresh(); say(`${scene.shots.length}コマできました。下で絵を確かめて、直したいコマは「このコマを直す」から`); }
+const mode=()=>document.querySelector('input[name=mode]:checked').value;
+document.querySelectorAll('input[name=mode]').forEach(r=>r.onchange=()=>{ const s=mode()==="script";
+  $("insLabel").innerHTML=s?"<b>台本</b>（セリフを1行ずつ。「ごんべぇ：〜」「じょんどぅー：〜」の形。挿絵や間は〔 〕で）":"<b>指示</b>（悩み・映画・入れたい裏話やセリフ）";
+  $("ins").placeholder=s?"例：\nごんべぇ：押す指が重い\nじょんどぅー：…何の？\nごんべぇ：退職届の送信ボタン\n〔挿絵：会社の机〕\nじょんどぅー：…それ、効くやつあるよ":"例：ep04。ごんべぇが会議で発言できなかった話。処方はロッキー。裏話は「スタローンは脚本を3日半で書いた」。最後はまじめに締める"; });
+const SCRIPT_RULE=`\n\n台本から絵コンテにする。守ること：台本のセリフの言葉と順番は変えない（足さない・削らない）。1つのセリフが長いときは「/」で区切るか、同じ人の2コマに分ける。〔 〕の行は、挿絵・間・効果音の指示として扱う（挿絵は使える挿絵から一番近いものを選び、無ければ挿絵なしで cutawayLabel に書く）。映画カード・名言・処方箋の行は、speaker:"" caption:"〔映画カード〕" のような1.2秒の目印のコマにする。各コマの映し方・表情・動き・記号・効果音・秒数をあなたが決める。`;
+$("gen").onclick=async()=>{ const v=$("ins").value.trim(); if(!v){say(mode()==="script"?"台本を書いてください":"指示を書いてください");return;} $("gen").disabled=true; say("Claudeが絵コンテを作っています…（30秒ほど）");
+  try{ const j=await askJSON(SYS+"\n\n見本（この形・この細かさで）："+JSON.stringify(EX)+(mode()==="script"?SCRIPT_RULE+"\n\n台本：\n":"\n\n指示：")+v); scene=cleanScene(j); cur=null; await refresh(); say(`${scene.shots.length}コマできました。下で絵を確かめて、直したいコマは「このコマを直す」から`); }
   catch(err){ say(err?.code==="rate_limited"?"少し時間をおいてもう一度押してください":"作れませんでした："+(err?.message||err)); }
   $("gen").disabled=false; };
 $("sample").onclick=async()=>{ scene=cleanScene(EX); cur=null; await refresh(); say("見本を読み込みました"); };
@@ -259,17 +274,19 @@ $("rec").onclick=async()=>{ if(!scene?.shots.length||playing) return;
 // ---- 保存（Claudeが本番を書き出す） ----
 async function savedList(){ if(!db) return; try{ const snap=await db.collection("storyboards").orderBy("updatedAt","desc").limit(20).get();
   const B=$("saved"); B.innerHTML=""; if(!snap.docs.length){B.innerHTML='<span class="note">まだありません</span>';return;}
-  snap.docs.forEach(d=>{ const v=d.data(); const b=document.createElement("button"); b.textContent=`${v.title||"無題"}（${v.status||""}）`; b.onclick=async()=>{ scene=v.scene; cur=d.id; $("ins").value=v.instruction||""; if(v.style) $("style").value=v.style; await refresh(); say("読み込みました"); }; B.appendChild(b); }); }catch(e){} }
-$("req").onclick=async()=>{ if(!scene?.shots.length) return; if(!db){say("この画面では保存できません","st2");return;}
-  const id=cur||("sb"+Date.now()); try{ await db.doc("storyboards/"+id).set({title:scene.title,instruction:$("ins").value,style:$("style").value,scene,status:"本番待ち",updatedAt:Date.now()}); cur=id; say("保存しました。Claudeに「絵コンテ工房の『"+scene.title+"』を本番で」と頼んでください","st2"); savedList(); }
-  catch(e){ say("保存できませんでした","st2"); } };
+  snap.docs.forEach(d=>{ const v=d.data(); const b=document.createElement("button"); b.textContent=`${v.title||"無題"}（${v.status||""}）`; b.onclick=async()=>{ scene=cleanScene(v.scene); cur=d.id; $("ins").value=v.instruction||""; if(v.style) $("style").value=v.style; await refresh(); say("読み込みました"); }; B.appendChild(b); }); }catch(e){} }
+async function store(status){ if(!scene?.shots.length) return; if(!db){say("この画面では保存できません","st2");return;}
+  const id=cur||("sb"+Date.now()); try{ await db.doc("storyboards/"+id).set({title:scene.title,instruction:$("ins").value,style:$("style").value,scene,status,updatedAt:Date.now()}); cur=id;
+    say(status==="本番待ち"?"保存しました。Claudeに「絵コンテ工房の『"+scene.title+"』を本番で」と頼んでください":"保存しました","st2"); savedList(); }
+  catch(e){ say("保存できませんでした","st2"); } }
+$("keep").onclick=()=>store("調整中"); $("req").onclick=()=>store("本番待ち");
 
 // ---- 起動 ----
-(async()=>{ window.STUDIO_STYLE="still"; await ST_.ready(); drawPv(0);
+(async()=>{ window.STUDIO_STYLE="still"; document.querySelector('input[name=mode]:checked').onchange(); await ST_.ready(); drawPv(0);
   if(!window.claude) return;
   claude.use("sample").then(s=>{ sample=s; if(!s){ $("gen").disabled=true; say("Claudeに頼む機能が使えない画面です。見本と手動の編集は使えます"); } });
   claude.use("downloads").then(d=>{ downloads=d; if(!d) $("rec").hidden=true; });
-  claude.use("db").then(d=>{ db=d; if(!d) $("req").hidden=true; else savedList(); });
+  claude.use("db").then(d=>{ db=d; if(!d){ $("req").hidden=true; $("keep").hidden=true; } else savedList(); });
   claude.use("dictation").then(d=>{ if(!d) return; const m=$("mic"); m.hidden=false; let on=false;
     d.onFinal(({text})=>{ $("ins").value+=(text||""); }); d.onState(({state})=>{ on=state==="listening"; m.classList.toggle("on",on); m.textContent=on?"■ 止める":"🎤 話して入力"; });
     m.onclick=()=>{ if(on){ d.stop(); } else d.start().catch(()=>{}); }; });
