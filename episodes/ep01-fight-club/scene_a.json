@@ -79,6 +79,26 @@
    ]
   },
   {
+   "dur": 1.2,
+   "cam": {
+    "from": {
+     "preset": "johndoe"
+    },
+    "to": {
+     "preset": "johndoe"
+    }
+   },
+   "speaker": "johndoe",
+   "caption": "…今週も/来たね",
+   "gonbe": {
+    "eyes": "normal"
+   },
+   "johndoe": {
+    "reaction": "tilt",
+    "talk": true
+   }
+  },
+  {
    "dur": 1.0,
    "cam": {
     "from": {
