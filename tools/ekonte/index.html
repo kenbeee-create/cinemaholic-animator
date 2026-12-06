@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>絵コンテ工房</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800&family=Noto+Sans+JP:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: じょんどぅーの薄暗い部屋で、処方箋を書くように絵コンテを切る。静かで道具っぽい
+   IDEA: 映画館の香盤表＋処方箋。1コマ＝1枚の札
+   PICTURE: 縦長のプレビュー画面と、コマの札の束そのもの
+   COLOUR and TYPE: こげ茶・クリーム・パーカーの赤 / M PLUS Rounded 1c + Noto Sans JP
+   LAYOUT: 上に指示、真ん中にコマの束、下にプレビューと書き出し。スマホ1列 */
+:root{color-scheme:light dark;--bg:light-dark(#efe3cb,#1b120b);--card:light-dark(#fffaf0,#2a1d12);--ink:light-dark(#1f150f,#f0e4cc);--sub:light-dark(#6a4d33,#c9a35a);--red:#b0422e;--line:light-dark(#d9bb8a,#4c3829);--field:light-dark(#fff,#1f150d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans JP",sans-serif;overflow-x:clip}
+.band{padding:18px max(4vw,16px);max-width:760px;margin:0 auto}
+h1,h2{font-family:"M PLUS Rounded 1c",sans-serif;font-weight:800;line-height:1.1;margin:0 0 .35em}
+h1{font-size:clamp(28px,6vw,40px)}h2{font-size:22px}
+button,select,input,textarea{font:inherit;font-size:16px;color:var(--ink)}
+button{min-height:44px;border-radius:12px;border:2px solid var(--ink);background:var(--card);padding:0 14px;font-weight:700;cursor:pointer}
+button.main{background:var(--red);color:#fff;border-color:var(--red)}
+button:disabled{opacity:.45}
+button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--sub);outline-offset:2px}
+select,input,textarea{background:var(--field);border:1.5px solid var(--line);border-radius:10px;padding:8px 10px;width:100%}
+.note{font-size:13px;color:var(--sub);margin:.3em 0}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.ask{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:14px;display:grid;gap:10px}
+.ask textarea{min-height:110px;resize:vertical}
+.status{min-height:1.4em;font-size:14px;color:var(--sub)}
+.mic.on{background:var(--red);color:#fff;border-color:var(--red)}
+</style>
+<section class="band">
+  <h1>絵コンテ工房</h1>
+  <p class="note">指示を書くと、Claudeがごんべぇとじょんどぅーの絵コンテを作ります。コマごとに絵で確かめて直し、動画で保存できます。</p>
+  <div class="ask">
+    <label for="ins"><b>指示</b>（悩み・映画・入れたい裏話やセリフ）</label>
+    <textarea id="ins" placeholder="例：ep04。ごんべぇが会議で発言できなかった話。処方はロッキー。裏話は「スタローンは脚本を3日半で書いた」。最後はまじめに締める"></textarea>
+    <div class="row">
+      <button id="mic" class="mic" hidden>🎤 話して入力</button>
+      <select id="style" style="width:auto"><option value="still">1枚絵</option><option value="koma">コマ撮り</option><option value="anim">ふつうに動く</option></select>
+      <button id="gen" class="main">絵コンテを作る</button>
+      <button id="sample">見本（ep01冒頭）</button>
+    </div>
+    <div class="status" id="st"></div>
+  </div>
+</section>
+
+<style>
+.list{display:grid;gap:12px}
+.shot{background:var(--card);border:1.5px solid var(--line);border-radius:16px;display:grid;grid-template-columns:112px minmax(0,1fr);gap:12px;padding:10px}
+.shot canvas{width:112px;height:199px;border-radius:10px;background:#000;display:block}
+.shot .cap{font-weight:900;font-size:17px;line-height:1.35}
+.shot .meta{font-size:13px;color:var(--sub)}
+.shot details{grid-column:1/-1}
+.shot summary{cursor:pointer;font-weight:700;padding:6px 0;min-height:44px;display:flex;align-items:center}
+.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.fields label{font-size:13px;color:var(--sub);display:grid;gap:2px}
+.fields .wide{grid-column:1/-1}
+.ck{display:flex!important;align-items:center;gap:8px;grid-template-columns:none}
+.ck input{width:22px;height:22px}
+.fix{display:flex;gap:6px;margin-top:8px}
+.fix input{flex:1}
+.tools{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.tools button{min-height:40px;font-size:14px;padding:0 10px}
+.empty{border:2px dashed var(--line);border-radius:16px;padding:22px;color:var(--sub);text-align:center}
+</style>
+<section class="band">
+  <div class="row" style="justify-content:space-between"><h2 id="ttl">コマ</h2><span class="note" id="total"></span></div>
+  <div class="list" id="list"><div class="empty">まだコマがありません。指示を書いて「絵コンテを作る」を押すか、見本を読み込んでください。</div></div>
+  <div class="tools"><button id="add">＋ コマを足す</button></div>
+</section>
+
+<style>
+.play{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:16px;align-items:start}
+.play canvas{width:100%;aspect-ratio:9/16;background:#000;border-radius:14px;display:block}
+.play .side{display:grid;gap:10px}
+@media(max-width:600px){.play{grid-template-columns:minmax(0,1fr)}.play canvas{max-width:320px;margin:0 auto}}
+.saved{display:grid;gap:6px}
+.saved button{text-align:left;font-weight:500}
+</style>
+<section class="band">
+  <h2>プレビューと書き出し</h2>
+  <div class="play">
+    <canvas id="pv" width="540" height="960"></canvas>
+    <div class="side">
+      <button id="playBtn">▶ 通して見る</button>
+      <button id="rec">⬇ 動画で保存（確認用）</button>
+      <button id="req" class="main">保存して本番を頼む</button>
+      <p class="note">確認用の動画は効果音つき・セリフの声なし。本番は、Claudeが映画カード・名言・処方箋・音をつけて高画質で書き出します。</p>
+      <div class="status" id="st2"></div>
+      <h2 style="font-size:18px;margin-top:6px">保存した絵コンテ</h2>
+      <div class="saved" id="saved"><span class="note">まだありません</span></div>
+    </div>
+  </div>
+</section>
+
+<script src="engine.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const EYES={normal:"ふつう（半目）",tere:"照れ",sigh:"ため息",angry:"怒り",closed:"目を閉じる",jito:"ジト目",pokan:"ぽかん"};
+const CAMS={two:"2人",gonbe:"ごんべぇアップ",johndoe:"じょんどぅーアップ",gonbe_face:"ごんべぇの顔",johndoe_face:"じょんどぅーの顔",wide:"部屋全体"};
+const SPK={gonbe:"ごんべぇ",johndoe:"じょんどぅー","":"なし（ナレーション）"};
+const CUTS={"":"なし","cutaways/kaigi.jpg":"会議室","cutaways/densha.jpg":"満員電車","cutaways/konbini.jpg":"夜のコンビニ","cutaways/rental.jpg":"レンタル店","cutaways/satsuei.jpg":"撮影現場","cutaways/shussha.jpg":"オフィス","cutaways/tsukue.jpg":"机とタイプライター","cutaways/theater_back.jpg":"映画館の客席（後ろ姿）"};
+const SFX={"":"なし","brand/low_hit":"低音ドン","brand/pill_clink":"錠剤カラン","brand/stamp":"はんこ","sfx/whoosh":"シュッ","sfx/pop":"ポン","sfx/typing":"タイピング"};
+let ST_=window.ST, scene=null, cur=null, db=null, sample=null, downloads=null;
+const big=document.createElement("canvas"); big.width=1080; big.height=1920; const bctx=big.getContext("2d");
+const say=(m,id="st")=>{$(id).textContent=m;};
+
+// ---- Claudeへの頼み方 ----
+const SYS=`あなたはショートアニメ「シネマホリック」の絵コンテ担当です。映画を「処方箋」として紹介する、縦長60秒以内の会話アニメです。
+キャラクター：
+- ごんべぇ（gonbe）：26歳会社員、悩みを話す側。低め・テンポ早め・語尾を切る（例「…まあ、あったけど。」「聞いてない」「こわ」）。眠そうな半目でちょっと不機嫌
+- じょんどぅー（johndoe）：年齢不詳の映画オタク、処方する側。ゆっくり・ぼそっと・「…」から始めがち（例「…あるよ。毎日。」）。目は毛で隠れている
+舞台：じょんどぅーの薄暗い部屋。
+構成：最初の2秒で悩みを強い一言で（big:true）。→じょんどぅーの返し→映画の名前→裏話（監督・制作背景）→ごんべぇの気づき→締め。全体30〜45秒。1コマ1.0〜2.4秒。テロップは「/」で区切ると約1秒ごとに切り替わる。1コマのテロップは全角20字まで。
+守ること：
+- 事実（監督の経歴・制作背景・数字・名言）は、指示に書かれたものだけを使う。指示に無い裏話が必要なら、テロップを「〔裏話：要確認〕」にする。作り話をしない
+- 実在の人物は誇張しない。悪口を言わない。映画のセリフ引用は短く1つまで
+- 映画カード・名言カード・処方箋は別の場所で入れるので、コマには入れない（そこは speaker:"" と caption:"" の1.2秒のコマで「間」を置いてよい）
+JSONだけを返す。形：
+{"title":"短い題","props":{"window":"rain|snow|stars|neon|none","karte":"処方 No.XX"},"shots":[ショット...]}
+ショットの形：{"dur":秒数,"speaker":"gonbe"|"johndoe"|"","caption":"テロップ（/で区切り）","big":真偽,"cam":{"from":{"preset":P},"to":{"preset":P}},"gonbe":{"eyes":E,"move":GM,"mark":MK,"talk":真偽},"johndoe":{"reaction":R,"mark":MK,"talk":真偽},"cutaway":C,"dim":0〜0.5,"sfx":[{"t":0,"sfx":S}]}
+- P（映し方）：${Object.keys(CAMS).join("|")}。話している人のアップを基本に、ときどき2人や顔のアップ
+- E（ごんべぇの目）：${Object.keys(EYES).join("|")}
+- GM（ごんべぇの動き）・R（じょんどぅーの動き）：idle|nod|tilt|shake|slump|lean_in|look_away|puff|bounce|freeze
+- MK（記号）：auto|none|sweat|blush|anger|gaan|gloom|note|sparkle|dots|exclaim|question|steam|cold_sweat|raincloud|idea
+- C（挿絵）：${Object.keys(CUTS).filter(Boolean).join("|")} または省略。挿絵の場面説明は "cutawayLabel"
+- S（効果音）：${Object.keys(SFX).filter(Boolean).join("|")}
+- talk は話している人だけ true。`;
+const EX={"title":"ep01冒頭","props":{"window":"rain","karte":"処方 No.01"},"shots":[
+ {"dur":2.0,"speaker":"gonbe","caption":"“みんな我慢してる”/って何","big":true,"cam":{"from":{"preset":"gonbe_face"},"to":{"preset":"gonbe_face"}},"gonbe":{"eyes":"angry","move":"shake","mark":"anger","talk":true},"johndoe":{"reaction":"idle"},"sfx":[{"t":0,"sfx":"brand/low_hit"}]},
+ {"dur":1.2,"speaker":"johndoe","caption":"…今週も/来たね","cam":{"from":{"preset":"johndoe"},"to":{"preset":"johndoe"}},"gonbe":{"eyes":"normal"},"johndoe":{"reaction":"tilt","talk":true}},
+ {"dur":1.0,"speaker":"johndoe","caption":"…上司？","cam":{"from":{"preset":"johndoe"},"to":{"preset":"johndoe"}},"gonbe":{"eyes":"normal"},"johndoe":{"reaction":"tilt","talk":true}},
+ {"dur":0.9,"speaker":"gonbe","caption":"上司。","cam":{"from":{"preset":"gonbe"},"to":{"preset":"gonbe"}},"gonbe":{"eyes":"jito","move":"nod","talk":true},"johndoe":{"reaction":"idle"}},
+ {"dur":2.0,"speaker":"gonbe","caption":"“お前のために/言ってる”","cam":{"from":{"preset":"two"},"to":{"preset":"two"}},"gonbe":{"eyes":"normal"},"johndoe":{"reaction":"idle"},"cutaway":"cutaways/kaigi.jpg","cutawayLabel":"会議室で詰められるごんべぇ（上司は影）","sfx":[{"t":0,"sfx":"sfx/whoosh"}]},
+ {"dur":1.3,"speaker":"johndoe","caption":"…バイトの店長は/やさしい","cam":{"from":{"preset":"johndoe"},"to":{"preset":"johndoe"}},"gonbe":{"eyes":"normal"},"johndoe":{"reaction":"bounce","mark":"note","talk":true}},
+ {"dur":0.9,"speaker":"gonbe","caption":"聞いてない","cam":{"from":{"preset":"gonbe_face"},"to":{"preset":"gonbe_face"}},"gonbe":{"eyes":"jito","mark":"sweat","talk":true},"johndoe":{"reaction":"idle"}},
+ {"dur":1.8,"speaker":"johndoe","caption":"…それ、/効くやつあるよ","cam":{"from":{"preset":"johndoe_face"},"to":{"preset":"johndoe_face"}},"gonbe":{"eyes":"normal"},"johndoe":{"reaction":"lean_in","talk":true},"sfx":[{"t":0,"sfx":"brand/pill_clink"}]}]};
+const BASEPROPS={lamp:true,tv:true,dust:true,mug:true,tint:"#5a6a3a",tintA:0.1};
+
+// 返ってきた値をアプリで使える形にそろえる（知らない値は既定に戻す）
+function pick(v,obj,d){return Object.prototype.hasOwnProperty.call(obj,v)?v:d;}
+const MOVES=["idle","nod","tilt","shake","slump","lean_in","look_away","puff","bounce","freeze"];
+const MKS=["auto","none","sweat","blush","anger","gaan","gloom","note","sparkle","dots","exclaim","question","steam","cold_sweat","raincloud","idea"];
+function clean(s){
+  const c=x=>pick(x,CAMS,"two"), sp=pick(s.speaker??"",SPK,"");
+  const o={dur:Math.max(.6,Math.min(4,+s.dur||1.4)),speaker:sp,caption:String(s.caption||"").slice(0,60),big:!!s.big,
+    cam:{from:{preset:c(s.cam?.from?.preset)},to:{preset:c(s.cam?.to?.preset||s.cam?.from?.preset)}},
+    gonbe:{eyes:pick(s.gonbe?.eyes,EYES,"normal"),move:MOVES.includes(s.gonbe?.move)?s.gonbe.move:"idle",mark:MKS.includes(s.gonbe?.mark)?s.gonbe.mark:"auto",talk:sp==="gonbe"},
+    johndoe:{reaction:MOVES.includes(s.johndoe?.reaction)?s.johndoe.reaction:"idle",mark:MKS.includes(s.johndoe?.mark)?s.johndoe.mark:"auto",talk:sp==="johndoe"}};
+  if(s.cutaway&&CUTS[s.cutaway]){o.cutaway=s.cutaway;o.cutawayLabel=String(s.cutawayLabel||"").slice(0,60);}
+  if(+s.dim>0) o.dim=Math.min(.6,+s.dim);
+  const sf=(s.sfx||[]).filter(x=>SFX[x?.sfx]).map(x=>({t:Math.max(0,+x.t||0),sfx:x.sfx})); if(sf.length) o.sfx=sf;
+  return o;
+}
+function cleanScene(j){
+  const win=["rain","snow","stars","neon"].includes(j?.props?.window)?j.props.window:undefined;
+  return {title:String(j?.title||"無題の絵コンテ").slice(0,40),props:{...BASEPROPS,...(win?{window:win}:{}),karte:String(j?.props?.karte||"").slice(0,20)},items:[],shots:(j?.shots||[]).slice(0,40).map(clean)};
+}
+async function askJSON(prompt){
+  if(!sample) throw {message:"この画面ではClaudeに頼めません（claude.aiで開いてください）"};
+  try{ return await sample.json(prompt,{modelTier:"default"}); }
+  catch(e){ if(e?.text){ const m=e.text.match(/\{[\s\S]*\}/); if(m) return JSON.parse(m[0]); } throw e; }
+}
+
+// ---- 絵を描く ----
+async function thumb(cv,i){
+  if(!scene) return; const tl=ST_.timeline(scene); const r=tl[i]; if(!r) return;
+  window.STUDIO_STYLE="still"; ST_.render(bctx,scene,r.start+Math.min(.4,ST_.durOf(r.s)/2));
+  window.STUDIO_STYLE=$("style").value; cv.getContext("2d").drawImage(big,0,0,cv.width,cv.height);
+}
+function opts(obj,v){return Object.entries(obj).map(([k,l])=>`<option value="${esc(k)}"${k===v?" selected":""}>${esc(l)}</option>`).join("");}
+function list(){
+  const L=$("list"); if(!scene||!scene.shots.length){L.innerHTML='<div class="empty">まだコマがありません。指示を書いて「絵コンテを作る」を押すか、見本を読み込んでください。</div>';$("total").textContent="";return;}
+  $("ttl").textContent=scene.title||"コマ"; $("total").textContent=`${scene.shots.length}コマ・${ST_.duration(scene).toFixed(1)}秒`;
+  L.innerHTML=scene.shots.map((s,i)=>`<article class="shot" data-i="${i}">
+    <canvas width="180" height="320"></canvas>
+    <div><div class="meta">${i+1}．${esc(SPK[s.speaker]||"なし")}・${esc(CAMS[s.cam.to.preset])}・${(+s.dur).toFixed(1)}秒${s.cutaway?"・挿絵":""}</div>
+      <div class="cap">${esc((s.caption||"（無言）").replace(/\//g," "))}</div></div>
+    <details><summary>このコマを直す</summary>
+      <div class="fields">
+        <label class="wide">セリフ（/で区切ると約1秒ごとに切り替わる）<input data-k="caption" value="${esc(s.caption)}"></label>
+        <label>話す人<select data-k="speaker">${opts(SPK,s.speaker)}</select></label>
+        <label>秒<input data-k="dur" type="number" step="0.1" min="0.6" max="4" value="${s.dur}"></label>
+        <label>映し方<select data-k="cam">${opts(CAMS,s.cam.to.preset)}</select></label>
+        <label>挿絵<select data-k="cutaway">${opts(CUTS,s.cutaway||"")}</select></label>
+        <label>ごんべぇの目<select data-k="g.eyes">${opts(EYES,s.gonbe.eyes)}</select></label>
+        <label>ごんべぇの記号<select data-k="g.mark">${opts(Object.fromEntries(MKS.map(m=>[m,ST_.MARKS[m]||m])),s.gonbe.mark)}</select></label>
+        <label>じょんどぅーの動き<select data-k="j.reaction">${opts(ST_.REACTIONS,s.johndoe.reaction)}</select></label>
+        <label>じょんどぅーの記号<select data-k="j.mark">${opts(Object.fromEntries(MKS.map(m=>[m,ST_.MARKS[m]||m])),s.johndoe.mark)}</select></label>
+        <label>効果音<select data-k="sfx">${opts(SFX,(s.sfx&&s.sfx[0]?.sfx)||"")}</select></label>
+        <label class="ck"><input type="checkbox" data-k="big"${s.big?" checked":""}> 大きい文字</label>
+      </div>
+      <div class="fix"><input placeholder="指示で直す（例：もっと寄って、照れさせて）"><button data-a="fix">直す</button></div>
+      <div class="tools"><button data-a="up">↑</button><button data-a="down">↓</button><button data-a="dup">複製</button><button data-a="del">削除</button></div>
+    </details></article>`).join("");
+  L.querySelectorAll(".shot").forEach(el=>thumb(el.querySelector("canvas"),+el.dataset.i));
+}
+async function refresh(){ if(!scene) return; await ST_.prepare(scene); list(); drawPv(0); }
+function setField(s,k,v){
+  if(k==="caption") s.caption=v; else if(k==="speaker"){s.speaker=v;s.gonbe.talk=v==="gonbe";s.johndoe.talk=v==="johndoe";}
+  else if(k==="dur") s.dur=Math.max(.6,Math.min(4,+v||1)); else if(k==="cam") s.cam={from:{preset:v},to:{preset:v}};
+  else if(k==="cutaway"){ if(v){s.cutaway=v;} else {delete s.cutaway; delete s.cutawayLabel;} }
+  else if(k==="g.eyes") s.gonbe.eyes=v; else if(k==="g.mark") s.gonbe.mark=v; else if(k==="j.reaction") s.johndoe.reaction=v; else if(k==="j.mark") s.johndoe.mark=v;
+  else if(k==="sfx"){ if(v) s.sfx=[{t:0,sfx:v}]; else delete s.sfx; } else if(k==="big") s.big=v;
+}
+$("list").addEventListener("change",async e=>{const el=e.target, k=el.dataset.k; if(!k) return; const i=+el.closest(".shot").dataset.i;
+  setField(scene.shots[i],k,el.type==="checkbox"?el.checked:el.value); await ST_.prepare(scene);
+  const card=el.closest(".shot"); thumb(card.querySelector("canvas"),i);
+  card.querySelector(".meta").textContent=`${i+1}．${SPK[scene.shots[i].speaker]||"なし"}・${CAMS[scene.shots[i].cam.to.preset]}・${(+scene.shots[i].dur).toFixed(1)}秒${scene.shots[i].cutaway?"・挿絵":""}`;
+  card.querySelector(".cap").textContent=(scene.shots[i].caption||"（無言）").replace(/\//g," ");
+  $("total").textContent=`${scene.shots.length}コマ・${ST_.duration(scene).toFixed(1)}秒`; });
+$("list").addEventListener("click",async e=>{const b=e.target.closest("button[data-a]"); if(!b) return; const card=b.closest(".shot"), i=+card.dataset.i, a=b.dataset.a, S=scene.shots;
+  if(a==="up"&&i>0)[S[i-1],S[i]]=[S[i],S[i-1]]; else if(a==="down"&&i<S.length-1)[S[i+1],S[i]]=[S[i],S[i+1]];
+  else if(a==="dup") S.splice(i+1,0,JSON.parse(JSON.stringify(S[i]))); else if(a==="del") S.splice(i,1);
+  else if(a==="fix"){ const v=card.querySelector(".fix input").value.trim(); if(!v) return; b.disabled=true; say("Claudeがこのコマを直しています…");
+    try{ const j=await askJSON(SYS+"\n\n次のショットを、指示どおりに直したショット1つをJSONで返す。セリフの意味は指示が無ければ変えない。\nショット："+JSON.stringify(S[i])+"\n指示："+v); S[i]=clean(j.shots?j.shots[0]:j); say("直しました"); }
+    catch(err){ say("直せませんでした："+(err?.message||err)); } b.disabled=false; }
+  await refresh(); });
+$("add").onclick=async()=>{ if(!scene) scene=cleanScene({title:"新しい絵コンテ",shots:[]}); scene.shots.push(clean({dur:1.4,speaker:"gonbe",caption:"",cam:{to:{preset:"gonbe"}}})); await refresh(); };
+
+// ---- 指示から作る ----
+$("gen").onclick=async()=>{ const v=$("ins").value.trim(); if(!v){say("指示を書いてください");return;} $("gen").disabled=true; say("Claudeが絵コンテを作っています…（30秒ほど）");
+  try{ const j=await askJSON(SYS+"\n\n見本（この形・この細かさで）："+JSON.stringify(EX)+"\n\n指示："+v); scene=cleanScene(j); cur=null; await refresh(); say(`${scene.shots.length}コマできました。下で絵を確かめて、直したいコマは「このコマを直す」から`); }
+  catch(err){ say(err?.code==="rate_limited"?"少し時間をおいてもう一度押してください":"作れませんでした："+(err?.message||err)); }
+  $("gen").disabled=false; };
+$("sample").onclick=async()=>{ scene=cleanScene(EX); cur=null; await refresh(); say("見本を読み込みました"); };
+$("style").onchange=()=>{ window.STUDIO_STYLE=$("style").value; drawPv(0); };
+
+// ---- プレビューと書き出し ----
+const pv=$("pv"), pctx=pv.getContext("2d"); let playing=false;
+function drawPv(t){ if(!scene||!scene.shots.length){pctx.fillStyle="#000";pctx.fillRect(0,0,pv.width,pv.height);return;} window.STUDIO_STYLE=$("style").value; ST_.render(bctx,scene,t); pctx.drawImage(big,0,0,pv.width,pv.height); }
+const SND={}; let AC=null;
+async function sounds(){ AC=AC||new (window.AudioContext||window.webkitAudioContext)(); for(const k of Object.keys(SFX).filter(Boolean)) if(!SND[k]){ try{ const r=await fetch("assets/sound/"+k+".wav"); SND[k]=await AC.decodeAudioData(await r.arrayBuffer()); }catch(e){} } }
+function run(dest){ return new Promise(res=>{ const dur=ST_.duration(scene), cues=ST_.cues(scene), t0=performance.now(), a0=AC.currentTime;
+  cues.forEach(c=>{ const b=SND[c.sfx]; if(!b) return; const s=AC.createBufferSource(); s.buffer=b; const g=AC.createGain(); g.gain.value=.8; s.connect(g); g.connect(dest||AC.destination); if(dest) g.connect(AC.destination); s.start(a0+c.t); });
+  const step=()=>{ const t=(performance.now()-t0)/1000; if(t>=dur||!playing){ drawPv(Math.min(t,dur-.01)); res(); return; } drawPv(t); requestAnimationFrame(step); }; step(); }); }
+$("playBtn").onclick=async()=>{ if(!scene?.shots.length) return; if(playing){playing=false;return;} await sounds(); playing=true; $("playBtn").textContent="■ 止める"; await run(); playing=false; $("playBtn").textContent="▶ 通して見る"; };
+$("rec").onclick=async()=>{ if(!scene?.shots.length||playing) return;
+  const type=["video/mp4;codecs=avc1","video/mp4","video/webm;codecs=vp9","video/webm"].find(t=>window.MediaRecorder&&MediaRecorder.isTypeSupported(t));
+  if(!type){say("このブラウザは動画の保存に対応していません","st2");return;}
+  await sounds(); const dest=AC.createMediaStreamDestination(); const stream=pv.captureStream(30); dest.stream.getAudioTracks().forEach(t=>stream.addTrack(t));
+  const rec=new MediaRecorder(stream,{mimeType:type,videoBitsPerSecond:4e6}); const chunks=[]; rec.ondataavailable=e=>e.data.size&&chunks.push(e.data);
+  const done=new Promise(r=>rec.onstop=r); rec.start(); playing=true; say("録画中…（最後まで再生されます）","st2"); await run(dest); playing=false; rec.stop(); await done;
+  const blob=new Blob(chunks,{type:type.split(";")[0]}), ext=type.includes("mp4")?"mp4":"webm";
+  if(!downloads){say("この画面では保存できません","st2");return;}
+  try{ await downloads.save({filename:(scene.title||"ekonte").replace(/[\\/:*?"<>|]/g,"_")+"."+ext,data:blob}); say("保存しました","st2"); }catch(e){ say("保存しませんでした","st2"); } };
+
+// ---- 保存（Claudeが本番を書き出す） ----
+async function savedList(){ if(!db) return; try{ const snap=await db.collection("storyboards").orderBy("updatedAt","desc").limit(20).get();
+  const B=$("saved"); B.innerHTML=""; if(!snap.docs.length){B.innerHTML='<span class="note">まだありません</span>';return;}
+  snap.docs.forEach(d=>{ const v=d.data(); const b=document.createElement("button"); b.textContent=`${v.title||"無題"}（${v.status||""}）`; b.onclick=async()=>{ scene=v.scene; cur=d.id; $("ins").value=v.instruction||""; if(v.style) $("style").value=v.style; await refresh(); say("読み込みました"); }; B.appendChild(b); }); }catch(e){} }
+$("req").onclick=async()=>{ if(!scene?.shots.length) return; if(!db){say("この画面では保存できません","st2");return;}
+  const id=cur||("sb"+Date.now()); try{ await db.doc("storyboards/"+id).set({title:scene.title,instruction:$("ins").value,style:$("style").value,scene,status:"本番待ち",updatedAt:Date.now()}); cur=id; say("保存しました。Claudeに「絵コンテ工房の『"+scene.title+"』を本番で」と頼んでください","st2"); savedList(); }
+  catch(e){ say("保存できませんでした","st2"); } };
+
+// ---- 起動 ----
+(async()=>{ window.STUDIO_STYLE="still"; await ST_.ready(); drawPv(0);
+  if(!window.claude) return;
+  claude.use("sample").then(s=>{ sample=s; if(!s){ $("gen").disabled=true; say("Claudeに頼む機能が使えない画面です。見本と手動の編集は使えます"); } });
+  claude.use("downloads").then(d=>{ downloads=d; if(!d) $("rec").hidden=true; });
+  claude.use("db").then(d=>{ db=d; if(!d) $("req").hidden=true; else savedList(); });
+  claude.use("dictation").then(d=>{ if(!d) return; const m=$("mic"); m.hidden=false; let on=false;
+    d.onFinal(({text})=>{ $("ins").value+=(text||""); }); d.onState(({state})=>{ on=state==="listening"; m.classList.toggle("on",on); m.textContent=on?"■ 止める":"🎤 話して入力"; });
+    m.onclick=()=>{ if(on){ d.stop(); } else d.start().catch(()=>{}); }; });
+})();
+}
+</script>
+</body>
+</html>
