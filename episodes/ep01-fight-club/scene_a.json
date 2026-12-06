@@ -185,7 +185,7 @@
    "johndoe": {
     "reaction": "bounce",
     "talk": true,
-    "mark": "note"
+    "mark": "none"
    }
   },
   {
@@ -203,7 +203,7 @@
    "gonbe": {
     "eyes": "jito",
     "talk": true,
-    "mark": "sweat"
+    "mark": "none"
    },
    "johndoe": {
     "reaction": "idle"

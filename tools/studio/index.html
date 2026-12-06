@@ -124,7 +124,7 @@ const ST = (() => {
   const font=(w,px)=>`${w} ${px}px ${SANS}`;
   const C={ink:"#1f150f",cream:"#f0e4cc",parka:"#b0422e"};
   // 完成図の中での置き場所（renderer/preview/johndoe_reactions.py と同じ値）
-  const PLACE={ gonbe:{s:0.345,pos:[317,537],bb:[153,192],feet:[506,1375]}, johndoe:{s:0.40,pos:[587,548],bb:[228,259]} };
+  const PLACE={ gonbe:{s:0.345,pos:[285,537],bb:[153,192],feet:[506,1375]}, johndoe:{s:0.40,pos:[640,548],bb:[228,259]} };
   const A="../../assets/";
   const FILES={
     room:"backgrounds/room_base_916.png",
@@ -166,7 +166,7 @@ const ST = (() => {
   const REACTIONS={idle:"待機",nod:"うなずく",tilt:"首をかしげる",shake:"首を横に振る",bounce:"ノる・うれしい",lean_in:"乗り出して語る",slump:"しょんぼり",puff:"ゾワッ・驚き",freeze:"固まる（…）",look_away:"そっぽ・照れ"};
   const GMOVES={idle:"待機",nod:"うなずく",tilt:"首をかしげる",shake:"首を横に振る",slump:"ため息で沈む",lean_in:"乗り出す",look_away:"目をそらす",puff:"ビクッ",bounce:"ノる",freeze:"固まる"};
   // 記号（コードで描くので画像はいらない）。"auto" は動きに合わせて自動
-  const MARKS={auto:"自動（動きに合わせる）",none:"なし",sweat:"汗",blush:"赤面・照れ",anger:"怒りマーク",gaan:"ガーン（縦線）",gloom:"どんより",note:"♪",sparkle:"キラキラ",dots:"…",exclaim:"！",question:"？",shock:"ビクッ（線）",steam:"ため息の煙",heart:"ハート",snort:"鼻息",bolt:"稲妻",dizzy:"ぐるぐる",petals:"花びら",angry_steam:"怒りの湯気",cold_sweat:"冷や汗",raincloud:"雨雲",idea:"ひらめき"};
+  const MARKS={auto:"なし（自動では出さない）",none:"なし",sweat:"汗",blush:"赤面・照れ",anger:"怒りマーク",gaan:"ガーン（縦線）",gloom:"どんより",note:"♪",sparkle:"キラキラ",dots:"…",exclaim:"！",question:"？",shock:"ビクッ（線）",steam:"ため息の煙",heart:"ハート",snort:"鼻息",bolt:"稲妻",dizzy:"ぐるぐる",petals:"花びら",angry_steam:"怒りの湯気",cold_sweat:"冷や汗",raincloud:"雨雲",idea:"ひらめき"};
   // ごんべぇはじょんどぅーと向きが逆で、動きは控えめ（頭を大きく動かすと首の切れ目が見えるため）
   function gpose(name,t){ const p=pose(name,t); const k=.6;
     p.hdx*=-k; p.hrot*=-k; p.hdy*=k; p.bdx*=-1; p.bdy*=.6;
@@ -191,7 +191,7 @@ const ST = (() => {
   function fx(ctx,kind,x,y,t){
     const im=IM["fx_"+kind];
     if(im){ // 画像の記号があればそちらを使う（assets/fx/<名前>.png）。少し揺らして置く
-      const h=Math.min(150, 150*1.6*im.height/im.width), w=h*im.width/im.height, s=1+.15*Math.max(0,1-t/.18), wob=Math.sin(t*5)*3;
+      const h=Math.min(92, 92*1.4*im.height/im.width), w=h*im.width/im.height, s=1+.06*Math.max(0,1-t/.12), wob=Math.sin(t*4)*1.5;
       ctx.save(); ctx.translate(x,y+wob); ctx.scale(s,s); ctx.drawImage(im,-w/2,-h/2,w,h); ctx.restore(); return; }
     ctx.save(); ctx.lineWidth=5; ctx.strokeStyle=C.ink;
     if(kind==="dots"){for(let i=0;i<Math.min(3,Math.floor(t*6));i++){ctx.beginPath();ctx.arc(x+i*34,y,11,0,7);ctx.fillStyle=C.cream;ctx.fill();ctx.stroke();}}
@@ -373,15 +373,15 @@ const ST = (() => {
     place(o,IM.j_body,"johndoe",{sx:p.bsx,sy:p.bsy,anchor:feet,dx:p.bdx,dy:p.bdy});
     place(o,IM.j_head,"johndoe",head);
     if(j.talk){ const m=STY==="still"?"j_half":STY==="koma"?["j_small","j_half","j_open","j_half",null,"j_half"][Math.floor(ta*6)%6]:["j_small","j_half","j_open","j_half",null,"j_half"][Math.floor(t*8)%6]; if(m) place(o,IM[m],"johndoe",head); }  // ゆっくり・ぼそっと話すので、なめらかに開け閉め
-    const jm=(j.mark&&j.mark!=="auto")?j.mark:p.fx;
+    const jm=(j.mark&&j.mark!=="auto")?j.mark:null; // 記号は選んだときだけ（自動では出さない）
     if(jm==="blush") blush(o,"johndoe",head);
-    else if(jm&&jm!=="none"){ const hb=rig.head_bbox; const [hx,hy]=toScreen("johndoe",(hb[0]+hb[2])/2,hb[1]); fx(o,jm,hx+150,hy+10,la); }
+    else if(jm&&jm!=="none"){ const hb=rig.head_bbox; const [hx,hy]=toScreen("johndoe",(hb[0]+hb[2])/2,hb[1]); fx(o,jm,hx+115,hy+15,la); }
     }
     // ごんべぇの記号（顔の左上に出す）
-    const gm=(g.mark&&g.mark!=="auto")?g.mark:gp.fx;
+    const gm=(g.mark&&g.mark!=="auto")?g.mark:null;
     if(!showG){}
     else if(gm==="blush"&&ghead) blush(o,"gonbe",ghead);
-    else if(gm&&gm!=="none"&&gm!=="blush"){ const hb=grig.head_bbox; const [hx,hy]=toScreen("gonbe",(hb[0]+hb[2])/2,hb[1]); const wide=(gm==="gaan"||gm==="gloom"); fx(o,gm,wide?hx+40:hx-130,wide?hy+40:hy+20,la); }
+    else if(gm&&gm!=="none"&&gm!=="blush"){ const hb=grig.head_bbox; const [hx,hy]=toScreen("gonbe",(hb[0]+hb[2])/2,hb[1]); const wide=(gm==="gaan"||gm==="gloom"); fx(o,gm,wide?hx+40:hx-105,wide?hy+40:hy+25,la); }
     notes.forEach((n,i)=>{ const hb=grig.head_bbox; const [hx,hy]=toScreen("gonbe",(hb[0]+hb[2])/2,hb[1]); badge(o,hx,hy-50-i*70,n); });
     items(o,scene.items,ta,"front"); props(o,P,ta,"front");
     if(shot.dim){ o.fillStyle=`rgba(10,6,4,${+shot.dim})`; o.fillRect(0,0,W,H); }  // 部屋を少し暗く（名言の前など）

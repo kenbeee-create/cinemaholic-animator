@@ -196,7 +196,8 @@ const MC = (() => {
   }
 
   // 出てくる順番（秒）
-  const T = {head:0.0, poster:0.15, info:0.45, icons:0.9, stamp:1.5, doc:1.65, bubble:2.0, end:4.0};
+  // 1項目ずつ読ませる：名前→効きめ→薬局→はんこ→処方医（約7秒）
+  const T = {head:0.0, poster:0.15, info:0.6, effect:2.0, shop:3.3, icons:3.5, stamp:4.7, doc:5.0, bubble:5.4, end:7.2};
 
   function render(ctx, cfg, t){
     if(t==null) t=T.end;
@@ -244,9 +245,11 @@ const MC = (() => {
     ctx.fillText(meta.join("／"),rx+sx,y); y+=42;
     for(const ln of wrap(ctx,"監督："+(cfg.director||""),rw)){ ctx.fillText(ln,rx+sx,y); y+=42; }
     y+=20; ctx.fillStyle=C.line; ctx.fillRect(rx,y,rw,3); y+=24;
+    ctx.globalAlpha=ease(prog(t,T.effect,0.4));
     ctx.fillStyle=C.brown; ctx.font=font(700,28); ctx.fillText("効きめ",rx+sx,y); y+=46;
     ctx.font=font(900,40); ctx.fillStyle=C.ink; for(const ln of wrap(ctx,cfg.one_liner,rw)){ ctx.fillText(ln,rx+sx,y); y+=54; }
     y+=18; ctx.fillStyle=C.line; ctx.fillRect(rx,y,rw,3); y+=24;
+    ctx.globalAlpha=ease(prog(t,T.shop,0.4));
     ctx.fillStyle=C.brown; ctx.font=font(700,28); ctx.fillText("もらえる薬局",rx+sx,y); y+=50;
     ctx.globalAlpha=1;
     // アイコン
@@ -296,7 +299,7 @@ const MC = (() => {
     }
     ctx.restore();
   }
-  function cues(){ return {duration:T.end, cues:[{t:T.stamp,sfx:"brand/stamp",note:"はんこ"},{t:T.icons,sfx:"sfx/pop",note:"アイコン"}]}; }
+  function cues(){ return {duration:T.end, cues:[{t:T.stamp,sfx:"brand/stamp",note:"はんこ"},{t:T.effect,sfx:"sfx/pop",note:"効きめ"},{t:T.icons,sfx:"sfx/pop",note:"アイコン"}]}; }
   return {W,H,render,ready,cues,SERVICES,T};
 })();
 

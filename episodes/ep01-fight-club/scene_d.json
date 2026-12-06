@@ -87,7 +87,7 @@
    "johndoe": {
     "reaction": "bounce",
     "talk": true,
-    "mark": "sparkle"
+    "mark": "none"
    }
   },
   {

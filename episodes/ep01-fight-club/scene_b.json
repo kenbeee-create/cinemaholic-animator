@@ -155,7 +155,7 @@
     "eyes": "normal",
     "move": "look_away",
     "talk": true,
-    "mark": "sweat"
+    "mark": "none"
    },
    "johndoe": {
     "reaction": "idle"
@@ -294,7 +294,7 @@
    "gonbe": {
     "eyes": "closed",
     "move": "slump",
-    "mark": "steam"
+    "mark": "none"
    },
    "johndoe": {
     "reaction": "idle"
