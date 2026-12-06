@@ -3,6 +3,7 @@
 使い方：
     python3 renderer/assemble.py episodes/epXX-<slug>/episode.json [出力.mp4]          … 本番（1080×1920・30fps）
     python3 renderer/assemble.py episodes/epXX-<slug>/episode.json --draft              … 下書き（540×960・15fps・「下書き」の透かし）
+    --style=still（1枚絵）／--style=koma（コマ撮り）… 見せ方を変える。episode.json の "style" でも指定できる
 
 下書きは「テンポ・間・カメラ・字幕」を確かめるためのもの（docs/production-flow.md の段階2）。速く書き出せる。
 どちらも、前回から変わっていない場面は書き出し直さずに使い回す（設定・道具・素材のどれかが変わった場面だけ作り直す）。
@@ -121,6 +122,9 @@ class LazyRenderer:
             self.r.__exit__(None, None, None)
 
 
+STYLE = None
+
+
 def main(ep_path, out=None, draft=False):
     ep = json.load(open(ep_path, encoding="utf-8"))
     base = os.path.dirname(os.path.abspath(ep_path))
@@ -137,6 +141,9 @@ def main(ep_path, out=None, draft=False):
     try:
         for i, seg in enumerate(ep["segments"]):
             cfg = resolve(base, seg["cfg"])
+            style = STYLE or ep.get("style")  # 見せ方：anim／koma（コマ撮り）／still（1枚絵）
+            if seg["tool"] == "studio" and style:
+                cfg = dict(cfg, style=style)
             mp4 = os.path.join(work, f"{i:02d}_{seg['tool']}.mp4")
             key = seg_key(seg["tool"], cfg, fps, stamp)
             meta_p = mp4 + ".json"
@@ -240,4 +247,5 @@ if __name__ == "__main__":
     if not args:
         print(__doc__)
         sys.exit(1)
+    STYLE = next((a.split("=", 1)[1] for a in sys.argv if a.startswith("--style=")), None)
     main(args[0], args[1] if len(args) > 1 else None, draft="--draft" in sys.argv)

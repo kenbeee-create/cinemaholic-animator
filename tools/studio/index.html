@@ -117,6 +117,7 @@ details summary{cursor:pointer;font-size:13px;color:var(--dim);margin-top:6px}
 
 <script>
 /* =================== 描画エンジン =================== */
+const STYLE_OVERRIDE=new URLSearchParams(location.search).get("style")||"";
 const ST = (() => {
   const W=1080, H=1920, KV=W/1024, PAD=150;
   const SANS='"Noto Sans JP","Noto Sans CJK JP","Hiragino Sans",sans-serif';
@@ -311,11 +312,17 @@ const ST = (() => {
     t=clamp(t,0,tl[tl.length-1].end-1e-4);
     const cur=tl.find(r=>t>=r.start&&t<r.end)||tl[tl.length-1]; const shot=cur.s, lt=t-cur.start;
     const P=scene.props||{};
+    // 見せ方：anim＝ふつうに動く／koma＝コマ撮り（1秒に6枚だけ絵が変わる）／still＝1枚絵（カットの中は止まる）
+    const STY=STYLE_OVERRIDE||scene.style||"anim", Q=1/6;
+    const ta=STY==="koma"?Math.floor(t/Q)*Q:STY==="still"?cur.start:t;
+    const la=STY==="koma"?Math.floor(lt/Q)*Q:STY==="still"?Math.min(1.0,durOf(shot)-.05):lt;
+    const focus=(shot.cam&&((shot.cam.to&&shot.cam.to.preset)||(shot.cam.from&&shot.cam.from.preset)))||"two";
+    const showG=STY==="anim"||!/^johndoe/.test(focus), showJ=STY==="anim"||!/^gonbe/.test(focus);
     // ---- 挿絵（カットアウェイ）：部屋を離れて1枚絵を見せるカット ----
     if(shot.cutaway){
-      const im=IM["it_"+shot.cutaway]; const k=ease2(lt/durOf(shot));
+      const im=IM["it_"+shot.cutaway]; const k=STY==="anim"?ease2(lt/durOf(shot)):STY==="koma"?ease2(la/durOf(shot)):0;
       ctx.save(); ctx.setTransform(1,0,0,1,0,0); ctx.fillStyle="#2a221c"; ctx.fillRect(0,0,W,H);
-      const z=1+0.08*k+(shot.punch?0.12*Math.max(0,1-lt/0.25):0);
+      const z=1+0.08*k+(shot.punch&&STY==="anim"?0.12*Math.max(0,1-lt/0.25):0);
       if(im){ const sc=Math.max(W/im.width,H/im.height)*z, w=im.width*sc, h=im.height*sc; ctx.drawImage(im,(W-w)/2,(H-h)/2,w,h); }
       else { // 素材待ち：灰色の絵札
         ctx.translate(W/2,H/2); ctx.scale(z,z); ctx.translate(-W/2,-H/2);
@@ -329,25 +336,26 @@ const ST = (() => {
     }
     // ---- セット（全体の絵） ----
     o.clearRect(0,0,W,H); if(IM.room) o.drawImage(IM.room,0,0,W,H);
-    props(o,P,t,"back"); items(o,scene.items,t,"back");
+    props(o,P,ta,"back"); items(o,scene.items,ta,"back");
     // ごんべぇ
     const g=shot.gonbe||{}; const talkG=!!g.talk; const notes=[];
-    const gp=gpose(g.move||"idle",lt+.37);  // 0.37：2人の呼吸がそろわないようにずらす
+    const gp=gpose(g.move||"idle",la+(STY==="still"?0:.37));  // 0.37：2人の呼吸がそろわないようにずらす
     let eyes=g.eyes||"normal";
-    if(eyes==="normal" && !talkG && (t%3.1)<0.12) eyes="closed";
+    if(STY!=="still" && eyes==="normal" && !talkG && (ta%3.1)<0.12) eyes="closed";
     const gfeet=PLACE.gonbe.feet, gpv=grig.pivot;
     let ghead=null;
-    if(g.pose==="stand"&&!IM.g_stand){
+    if(!showG){}
+    else if(g.pose==="stand"&&!IM.g_stand){
       const [fx0,fy0]=toScreen("gonbe",gfeet[0],gfeet[1]); standIn(o,fx0,fy0,860,"ごんべぇ立ち姿（素材待ち）");
     } else if(g.pose==="stand"){
       // 立ち姿は座りより大きく、ソファの前の床に立つ（素材の足もと＝[450,1416]）
-      const bob=1+0.008*Math.sin(t*2*Math.PI/2.6);
+      const bob=STY==="still"?1:1+0.008*Math.sin(ta*2*Math.PI/2.6);
       place(o,IM.g_stand,"gonbe",{sx:1.38,sy:1.38*bob,anchor:[450,1416],dx:-40,dy:230});
     } else {
       const gl=[];
       if(eyes==="tere"||eyes==="sigh"){ if(IM["g_"+eyes]) gl.push(IM["g_"+eyes]); else { if(eyes==="sigh") gl.push(IM.g_closed); notes.push(eyes==="tere"?"照れ笑い（素材待ち）":"ため息の目（素材待ち）"); } }
       else if(eyes!=="normal") gl.push(IM["g_"+eyes]);
-      if(talkG){ const m=[null,"g_half","g_open","g_half"][Math.floor(t*10)%4]; if(m) gl.push(IM[m]); }
+      if(talkG){ const m=STY==="still"?"g_half":STY==="koma"?[null,"g_half","g_open","g_half"][Math.floor(ta*6)%4]:[null,"g_half","g_open","g_half"][Math.floor(t*10)%4]; if(m) gl.push(IM[m]); }
       else if(g.mouth && g.mouth!=="closed") gl.push(IM["g_"+g.mouth]);
       if(IM.g_head&&IM.g_body){
         place(o,IM.g_body,"gonbe",{sx:gp.bsx,sy:gp.bsy,anchor:gfeet,dx:gp.bdx,dy:gp.bdy});
@@ -359,27 +367,29 @@ const ST = (() => {
       }
     }
     // じょんどぅー
-    const j=shot.johndoe||{}; const p=pose(j.reaction||"idle",lt); const pv=rig.pivot, feet=[pv[0],1343];
+    const j=shot.johndoe||{}; const p=pose(j.reaction||"idle",la); const pv=rig.pivot, feet=[pv[0],1343];
+    const head={sx:p.bsx*p.hs,sy:p.bsy*p.hs,anchor:pv,dx:p.bdx+p.hdx,dy:p.bdy+p.hdy+(pv[1]-feet[1])*(p.bsy-1),rot:p.hrot};
+    if(showJ){
     place(o,IM.j_body,"johndoe",{sx:p.bsx,sy:p.bsy,anchor:feet,dx:p.bdx,dy:p.bdy});
-    const neck=(pv[1]-feet[1])*(p.bsy-1);
-    const head={sx:p.bsx*p.hs,sy:p.bsy*p.hs,anchor:pv,dx:p.bdx+p.hdx,dy:p.bdy+p.hdy+neck,rot:p.hrot};
     place(o,IM.j_head,"johndoe",head);
-    if(j.talk){ const m=["j_small","j_half","j_open","j_half",null,"j_half"][Math.floor(t*8)%6]; if(m) place(o,IM[m],"johndoe",head); }  // ゆっくり・ぼそっと話すので、なめらかに開け閉め
+    if(j.talk){ const m=STY==="still"?"j_half":STY==="koma"?["j_small","j_half","j_open","j_half",null,"j_half"][Math.floor(ta*6)%6]:["j_small","j_half","j_open","j_half",null,"j_half"][Math.floor(t*8)%6]; if(m) place(o,IM[m],"johndoe",head); }  // ゆっくり・ぼそっと話すので、なめらかに開け閉め
     const jm=(j.mark&&j.mark!=="auto")?j.mark:p.fx;
     if(jm==="blush") blush(o,"johndoe",head);
-    else if(jm&&jm!=="none"){ const hb=rig.head_bbox; const [hx,hy]=toScreen("johndoe",(hb[0]+hb[2])/2,hb[1]); fx(o,jm,hx+150,hy+10,lt); }
+    else if(jm&&jm!=="none"){ const hb=rig.head_bbox; const [hx,hy]=toScreen("johndoe",(hb[0]+hb[2])/2,hb[1]); fx(o,jm,hx+150,hy+10,la); }
+    }
     // ごんべぇの記号（顔の左上に出す）
     const gm=(g.mark&&g.mark!=="auto")?g.mark:gp.fx;
-    if(gm==="blush"&&ghead) blush(o,"gonbe",ghead);
-    else if(gm&&gm!=="none"&&gm!=="blush"){ const hb=grig.head_bbox; const [hx,hy]=toScreen("gonbe",(hb[0]+hb[2])/2,hb[1]); const wide=(gm==="gaan"||gm==="gloom"); fx(o,gm,wide?hx+40:hx-130,wide?hy+40:hy+20,lt); }
+    if(!showG){}
+    else if(gm==="blush"&&ghead) blush(o,"gonbe",ghead);
+    else if(gm&&gm!=="none"&&gm!=="blush"){ const hb=grig.head_bbox; const [hx,hy]=toScreen("gonbe",(hb[0]+hb[2])/2,hb[1]); const wide=(gm==="gaan"||gm==="gloom"); fx(o,gm,wide?hx+40:hx-130,wide?hy+40:hy+20,la); }
     notes.forEach((n,i)=>{ const hb=grig.head_bbox; const [hx,hy]=toScreen("gonbe",(hb[0]+hb[2])/2,hb[1]); badge(o,hx,hy-50-i*70,n); });
-    items(o,scene.items,t,"front"); props(o,P,t,"front");
+    items(o,scene.items,ta,"front"); props(o,P,ta,"front");
     if(shot.dim){ o.fillStyle=`rgba(10,6,4,${+shot.dim})`; o.fillRect(0,0,W,H); }  // 部屋を少し暗く（名言の前など）
     // ---- カメラ ----
     const a=camOf(shot.cam&&shot.cam.from), b=camOf(shot.cam&&shot.cam.to||shot.cam&&shot.cam.from);
-    const k=ease2(lt/durOf(shot));
+    const k=STY==="anim"?ease2(lt/durOf(shot)):STY==="koma"?ease2(la/durOf(shot)):1;
     let z=a.z+(b.z-a.z)*k, cx=a.x+(b.x-a.x)*k, cy=a.y+(b.y-a.y)*k;
-    if(shot.punch){ z*=1+0.12*Math.max(0,1-lt/0.25); }
+    if(shot.punch&&STY==="anim"){ z*=1+0.12*Math.max(0,1-lt/0.25); }
     const w=W/z,h=H/z; cx=clamp(cx,w/2,W-w/2); cy=clamp(cy,h/2,H-h/2);
     ctx.save(); ctx.setTransform(1,0,0,1,0,0); ctx.fillStyle="#000"; ctx.fillRect(0,0,W,H);
     ctx.drawImage(off,cx-w/2,cy-h/2,w,h,0,0,W,H);
