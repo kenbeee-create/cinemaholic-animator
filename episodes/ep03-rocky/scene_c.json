@@ -1,0 +1,73 @@
+{
+ "props": {
+  "lamp": true,
+  "tv": true,
+  "window": "rain",
+  "dust": true,
+  "mug": true,
+  "tint": "#b0603a",
+  "tintA": 0.14,
+  "karte": "処方 No.03"
+ },
+ "items": [
+  {
+   "file": "props/poster_sea.png",
+   "label": "ポスター夏の海（代役：朝焼けの階段のポスター待ち）",
+   "x": 470,
+   "y": 708,
+   "scale": 1.62,
+   "layer": "back",
+   "move": "none"
+  },
+  {
+   "file": "props/pennant.png",
+   "label": "ペナント",
+   "x": 720,
+   "y": 548,
+   "scale": 0.36,
+   "layer": "back",
+   "move": "none"
+  },
+  {
+   "file": "props/clock.png",
+   "label": "時計",
+   "x": 930,
+   "y": 548,
+   "scale": 0.36,
+   "layer": "back",
+   "move": "none"
+  },
+  {
+   "file": "props/sneakers.png",
+   "label": "スニーカー",
+   "x": 560,
+   "y": 1300,
+   "scale": 0.42,
+   "layer": "back",
+   "move": "none"
+  }
+ ],
+ "shots": [
+  {
+   "dur": 1.4,
+   "cam": {
+    "from": {
+     "preset": "gonbe_face"
+    },
+    "to": {
+     "preset": "gonbe_face"
+    }
+   },
+   "speaker": "",
+   "caption": "",
+   "gonbe": {
+    "eyes": "sigh",
+    "move": "nod"
+   },
+   "johndoe": {
+    "reaction": "idle"
+   },
+   "dim": 0.15
+  }
+ ]
+}

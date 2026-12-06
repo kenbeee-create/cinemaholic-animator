@@ -1,0 +1,256 @@
+{
+ "props": {
+  "lamp": true,
+  "tv": true,
+  "window": "rain",
+  "dust": true,
+  "mug": true,
+  "tint": "#b0603a",
+  "tintA": 0.14,
+  "karte": "処方 No.03"
+ },
+ "items": [
+  {
+   "file": "props/poster_sea.png",
+   "label": "ポスター夏の海（代役：朝焼けの階段のポスター待ち）",
+   "x": 470,
+   "y": 708,
+   "scale": 1.62,
+   "layer": "back",
+   "move": "none"
+  },
+  {
+   "file": "props/pennant.png",
+   "label": "ペナント",
+   "x": 720,
+   "y": 548,
+   "scale": 0.36,
+   "layer": "back",
+   "move": "none"
+  },
+  {
+   "file": "props/clock.png",
+   "label": "時計",
+   "x": 930,
+   "y": 548,
+   "scale": 0.36,
+   "layer": "back",
+   "move": "none"
+  },
+  {
+   "file": "props/sneakers.png",
+   "label": "スニーカー",
+   "x": 560,
+   "y": 1300,
+   "scale": 0.42,
+   "layer": "back",
+   "move": "none"
+  }
+ ],
+ "shots": [
+  {
+   "dur": 1.3,
+   "cam": {
+    "from": {
+     "preset": "gonbe"
+    },
+    "to": {
+     "preset": "gonbe"
+    }
+   },
+   "speaker": "gonbe",
+   "caption": "筋肉の/やつでしょ",
+   "gonbe": {
+    "eyes": "jito",
+    "move": "tilt",
+    "talk": true
+   },
+   "johndoe": {
+    "reaction": "idle"
+   }
+  },
+  {
+   "dur": 2.0,
+   "cam": {
+    "from": {
+     "preset": "two"
+    },
+    "to": {
+     "preset": "two"
+    }
+   },
+   "speaker": "johndoe",
+   "caption": "これ書いたの、/主演の/スタローン本人。",
+   "gonbe": {
+    "eyes": "normal"
+   },
+   "johndoe": {
+    "reaction": "idle"
+   },
+   "cutaway": "cutaways/tsukue.png",
+   "cutawayLabel": "夜の机とタイプライター（人物は描かない。代役：typewriter_ep03.png 待ち）",
+   "sfx": [
+    {
+     "t": 0,
+     "sfx": "sfx/whoosh"
+    }
+   ]
+  },
+  {
+   "dur": 2.2,
+   "cam": {
+    "from": {
+     "preset": "two"
+    },
+    "to": {
+     "preset": "two"
+    }
+   },
+   "speaker": "johndoe",
+   "caption": "ボクシングの/試合を見て、/3日半で書いた",
+   "gonbe": {
+    "eyes": "normal"
+   },
+   "johndoe": {
+    "reaction": "idle"
+   },
+   "cutaway": "cutaways/tsukue.png",
+   "cutawayLabel": "夜の机とタイプライター（人物は描かない。代役：typewriter_ep03.png 待ち）",
+   "punch": true
+  },
+  {
+   "dur": 1.6,
+   "cam": {
+    "from": {
+     "preset": "johndoe"
+    },
+    "to": {
+     "preset": "johndoe"
+    }
+   },
+   "speaker": "johndoe",
+   "caption": "脚本を買いたいって/言われた。",
+   "gonbe": {
+    "eyes": "normal"
+   },
+   "johndoe": {
+    "reaction": "bounce",
+    "talk": true
+   }
+  },
+  {
+   "dur": 1.8,
+   "cam": {
+    "from": {
+     "preset": "johndoe_face"
+    },
+    "to": {
+     "preset": "johndoe_face"
+    }
+   },
+   "speaker": "johndoe",
+   "caption": "でも/“主役は俺じゃなきゃ/売らない”",
+   "gonbe": {
+    "eyes": "normal"
+   },
+   "johndoe": {
+    "reaction": "lean_in",
+    "talk": true
+   }
+  },
+  {
+   "dur": 1.2,
+   "cam": {
+    "from": {
+     "preset": "two"
+    },
+    "to": {
+     "preset": "two"
+    }
+   },
+   "speaker": "johndoe",
+   "caption": "断った",
+   "gonbe": {
+    "eyes": "normal",
+    "move": "puff",
+    "mark": "exclaim"
+   },
+   "johndoe": {
+    "reaction": "nod",
+    "talk": true
+   },
+   "big": true,
+   "punch": true,
+   "sfx": [
+    {
+     "t": 0,
+     "sfx": "brand/low_hit"
+    }
+   ]
+  },
+  {
+   "dur": 1.4,
+   "cam": {
+    "from": {
+     "preset": "gonbe_face"
+    },
+    "to": {
+     "preset": "gonbe_face"
+    }
+   },
+   "speaker": "gonbe",
+   "caption": "…金、/ほしかったろ",
+   "gonbe": {
+    "eyes": "normal",
+    "move": "tilt",
+    "mark": "sweat",
+    "talk": true
+   },
+   "johndoe": {
+    "reaction": "idle"
+   }
+  },
+  {
+   "dur": 2.2,
+   "cam": {
+    "from": {
+     "preset": "johndoe"
+    },
+    "to": {
+     "preset": "johndoe"
+    }
+   },
+   "speaker": "johndoe",
+   "caption": "予算は/100万ドルくらい。/ほぼ賭け",
+   "gonbe": {
+    "eyes": "normal"
+   },
+   "johndoe": {
+    "reaction": "nod",
+    "talk": true
+   }
+  },
+  {
+   "dur": 1.3,
+   "cam": {
+    "from": {
+     "preset": "gonbe_face"
+    },
+    "to": {
+     "preset": "gonbe_face"
+    }
+   },
+   "speaker": "",
+   "caption": "",
+   "gonbe": {
+    "eyes": "closed",
+    "move": "slump",
+    "mark": "steam"
+   },
+   "johndoe": {
+    "reaction": "idle"
+   },
+   "dim": 0.25
+  }
+ ]
+}

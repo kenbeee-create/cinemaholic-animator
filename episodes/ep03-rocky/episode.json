@@ -1,0 +1,57 @@
+{
+ "note": "構成v2。悩み1「同期の昇進を、Slackの全体連絡で知った」。あえて真面目に締める回（オチの『病院行け』なし）。裏話・名言は事実確認ずみ（script.md の出典）",
+ "segments": [
+  {
+   "tool": "studio",
+   "cfg": "scene_a.json"
+  },
+  {
+   "tool": "movie-card-maker",
+   "cfg": "movie.json"
+  },
+  {
+   "tool": "studio",
+   "cfg": "scene_b.json"
+  },
+  {
+   "tool": "card-maker",
+   "cfg": {
+    "type": "quote",
+    "dur": 3.6,
+    "quote": "おれはただ、\n最後まで【立って】\nいたいんだ",
+    "who": "ロッキー",
+    "qsrc": "映画『ロッキー』（1976）より"
+   }
+  },
+  {
+   "tool": "studio",
+   "cfg": "scene_c.json"
+  },
+  {
+   "tool": "card-maker",
+   "cfg": {
+    "type": "rx",
+    "dur": 4.2,
+    "title": "ロッキー",
+    "dose": "昇進の通知が来た夜に。",
+    "side": "翌朝、階段を駆け上がりたくなる。",
+    "doc": "…お大事に。",
+    "no": "003"
+   },
+   "sfx": [
+    {
+     "t": 0,
+     "sfx": "sfx/whoosh"
+    }
+   ]
+  },
+  {
+   "tool": "studio",
+   "cfg": "scene_d.json"
+  }
+ ],
+ "bgm": {
+  "file": "bgm/lofi_loop.wav",
+  "db": -17
+ }
+}

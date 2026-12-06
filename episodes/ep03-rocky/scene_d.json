@@ -1,0 +1,163 @@
+{
+ "props": {
+  "lamp": true,
+  "tv": true,
+  "window": "rain",
+  "dust": true,
+  "mug": true,
+  "tint": "#b0603a",
+  "tintA": 0.14,
+  "karte": "処方 No.03"
+ },
+ "items": [
+  {
+   "file": "props/poster_sea.png",
+   "label": "ポスター夏の海（代役：朝焼けの階段のポスター待ち）",
+   "x": 470,
+   "y": 708,
+   "scale": 1.62,
+   "layer": "back",
+   "move": "none"
+  },
+  {
+   "file": "props/pennant.png",
+   "label": "ペナント",
+   "x": 720,
+   "y": 548,
+   "scale": 0.36,
+   "layer": "back",
+   "move": "none"
+  },
+  {
+   "file": "props/clock.png",
+   "label": "時計",
+   "x": 930,
+   "y": 548,
+   "scale": 0.36,
+   "layer": "back",
+   "move": "none"
+  },
+  {
+   "file": "props/sneakers.png",
+   "label": "スニーカー",
+   "x": 560,
+   "y": 1300,
+   "scale": 0.42,
+   "layer": "back",
+   "move": "none"
+  }
+ ],
+ "shots": [
+  {
+   "dur": 1.4,
+   "cam": {
+    "from": {
+     "preset": "gonbe"
+    },
+    "to": {
+     "preset": "gonbe"
+    }
+   },
+   "speaker": "gonbe",
+   "caption": "…勝てる気/しない",
+   "gonbe": {
+    "eyes": "sigh",
+    "move": "slump",
+    "talk": true
+   },
+   "johndoe": {
+    "reaction": "idle"
+   }
+  },
+  {
+   "dur": 1.8,
+   "cam": {
+    "from": {
+     "preset": "johndoe"
+    },
+    "to": {
+     "preset": "johndoe"
+    }
+   },
+   "speaker": "johndoe",
+   "caption": "…ロッキーも、/勝つ気で戦ってない",
+   "gonbe": {
+    "eyes": "normal"
+   },
+   "johndoe": {
+    "reaction": "nod",
+    "talk": true
+   }
+  },
+  {
+   "dur": 1.0,
+   "cam": {
+    "from": {
+     "preset": "gonbe_face"
+    },
+    "to": {
+     "preset": "gonbe_face"
+    }
+   },
+   "speaker": "gonbe",
+   "caption": "…じゃあ何",
+   "gonbe": {
+    "eyes": "normal",
+    "move": "tilt",
+    "talk": true
+   },
+   "johndoe": {
+    "reaction": "idle"
+   }
+  },
+  {
+   "dur": 2.0,
+   "cam": {
+    "from": {
+     "preset": "johndoe"
+    },
+    "to": {
+     "preset": "johndoe_face"
+    }
+   },
+   "speaker": "johndoe",
+   "caption": "…最後まで/立つ気",
+   "gonbe": {
+    "eyes": "normal"
+   },
+   "johndoe": {
+    "reaction": "nod",
+    "talk": true,
+    "mark": "sparkle"
+   },
+   "big": true,
+   "sfx": [
+    {
+     "t": 0,
+     "sfx": "brand/low_hit"
+    }
+   ]
+  },
+  {
+   "dur": 2.4,
+   "cam": {
+    "from": {
+     "preset": "wide"
+    },
+    "to": {
+     "preset": "wide"
+    }
+   },
+   "speaker": "",
+   "caption": "次の処方、/わかった？",
+   "gonbe": {
+    "eyes": "normal"
+   },
+   "johndoe": {
+    "reaction": "idle"
+   },
+   "cutaway": "backgrounds/shelf_close.png",
+   "cutawayLabel": "本棚のアップ。次の映画のヒントの小物が1つ"
+  }
+ ]
+}
