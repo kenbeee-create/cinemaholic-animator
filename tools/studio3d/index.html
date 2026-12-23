@@ -17,19 +17,20 @@ const q = new URLSearchParams(location.search);
 if (q.has('headless')) document.body.classList.add('headless');
 const W = +(q.get('w') || innerWidth), H = +(q.get('h') || innerHeight);
 
-const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true, alpha: q.has('alpha') });
 renderer.setPixelRatio(q.has('headless') ? 1 : devicePixelRatio);
 renderer.setSize(W, H);
+if (q.has('alpha')) renderer.setClearColor(0x000000, 0);
 document.body.appendChild(renderer.domElement);
 const outline = new OutlineEffect(renderer, { defaultThickness: 0.018, defaultColor: [0.012, 0.007, 0.005] });
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(q.get('bg') || '#2a1d14');
+scene.background = q.has('alpha') ? null : new THREE.Color(q.get('bg') || '#2a1d14');
 // 影は2段（イラストに近い平らな塗り）
 const steps = new Uint8Array([165, 165, 165, 255, 255, 255, 255, 255]);
 const grad = new THREE.DataTexture(steps, 2, 1, THREE.RGBAFormat);
 grad.minFilter = grad.magFilter = THREE.NearestFilter; grad.needsUpdate = true;
-scene.add(new THREE.AmbientLight('#ffe9cc', 0.85));
+scene.add(new THREE.AmbientLight('#ffe9cc', q.has('tex') ? 1.6 : 0.85));
 const key = new THREE.DirectionalLight('#fff1dc', 2.2); key.position.set(-1.5, 3, 3); scene.add(key);
 const rim = new THREE.DirectionalLight('#ffb070', 0.6); rim.position.set(2, 1.5, -2); scene.add(rim);
 
@@ -42,6 +43,7 @@ const SHOTS = {
   high:   { label: '俯瞰',       pos: [1.4, 2.9, 2.2],    at: [0, 0.55, 0], fov: 28 },
   low:    { label: 'あおり',     pos: [-0.8, 0.12, 2.6],  at: [0, 0.7, 0],  fov: 32 },
   face:   { label: '顔アップ',   pos: [-0.5, 0.92, 1.25], at: [0, 0.86, 0], fov: 26 },
+  mid:    { label: '腰から上',   pos: [-0.6, 0.85, 2.5],  at: [0, 0.78, 0], fov: 30 },
 };
 const camera = new THREE.PerspectiveCamera(28, W / H, 0.05, 50);
 function shot(name) {
@@ -57,10 +59,23 @@ gltf.scene.traverse(o => {
   if (!o.isMesh) return;
   const c = o.material.color.clone();
   const isLine = o.name.startsWith('ink') || o.name.startsWith('pupil') || o.name.startsWith('string') || o.name.startsWith('aglet');
-  o.material = new THREE.MeshToonMaterial({ color: c, gradientMap: grad });
+  const map = o.material.map || null;  // 画像から作ったモデルは色が画像（テクスチャ）に入っている
+  if (map) map.colorSpace = THREE.SRGBColorSpace;
+  o.material = new THREE.MeshToonMaterial({ color: map ? 0xffffff : c, map, gradientMap: grad });
   o.material.userData.outlineParameters = { thickness: isLine ? 0.0 : 0.018, visible: !isLine };
 });
+// 大きさと位置をそろえる（身長1.3・足元を床に）
+{ const box = new THREE.Box3().setFromObject(gltf.scene), size = box.getSize(new THREE.Vector3());
+  const k = 1.3 / size.y; gltf.scene.scale.setScalar(k);
+  const b2 = new THREE.Box3().setFromObject(gltf.scene), c2 = b2.getCenter(new THREE.Vector3());
+  gltf.scene.position.set(-c2.x, -b2.min.y, -c2.z); }
 scene.add(gltf.scene);
+window.model = gltf.scene;
+// 動きが入っていれば、時刻を指定して止めて描けるようにする
+const mixer = new THREE.AnimationMixer(gltf.scene);
+if (gltf.animations.length) { const ac = mixer.clipAction(gltf.animations[0]); ac.setLoop(THREE.LoopOnce); ac.clampWhenFinished = true; ac.play(); }
+window.setTime = t => { mixer.setTime(t); draw(); };
+window.clipDur = gltf.animations[0]?.duration || 0;
 
 const ui = document.getElementById('ui');
 for (const [k, s] of Object.entries(SHOTS)) {
